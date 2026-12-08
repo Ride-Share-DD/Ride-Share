@@ -752,8 +752,8 @@ border-color: #c73b35;
 </div>
 
 <div class="card">
-<h2><span class="icon">🚀</span> Optional: Save contacts</h2>
-<p class="subtitle">Save your profile to quickly share your pickup location or ride request with a supervisor or colleague.</p>
+<h2><span class="icon">🚀</span> Optional: Save your profile</h2>
+<p class="subtitle">Save addresses and contacts to prepare ride requests more quickly.</p>
 <div class="checklist" id="home-checklist"></div>
 </div>
 
@@ -779,10 +779,21 @@ border-color: #c73b35;
 <section id="view-rider-profile" class="view">
 <div class="card">
 <h2><span class="icon">👤</span> My Profile</h2>
-<p class="subtitle">Save your phone number and supervisor or colleague contacts.</p>
+<p class="subtitle">Save your phone number, addresses, and supervisor or colleague contacts.</p>
 <label for="r-phone">Your Phone Number</label>
 <input type="tel" id="r-phone" placeholder="(555) 555-5555" aria-describedby="r-phone-err" />
 <div class="field-error" id="r-phone-err">Please enter a valid phone number.</div>
+</div>
+
+<div class="card">
+<h2><span class="icon">📍</span> Saved Addresses</h2>
+<p class="subtitle">Save up to three addresses for pickup or drop-off. Clear an address and save your profile to remove it.</p>
+<label for="address-1">Address 1</label>
+<input type="text" id="address-1" placeholder="e.g. Home address" />
+<label for="address-2">Address 2</label>
+<input type="text" id="address-2" placeholder="e.g. Work address" />
+<label for="address-3">Address 3</label>
+<input type="text" id="address-3" placeholder="Another address" />
 </div>
 
 <div class="card">
@@ -796,17 +807,25 @@ border-color: #c73b35;
 <section id="view-request" class="view">
 <div class="card">
 <h2><span class="icon">📍</span> 1. Pickup location</h2>
-<p class="subtitle">Use your current location, or type an address or description below.</p>
+<p class="subtitle">Choose a saved address, use your current location, or enter a location below.</p>
+<div id="saved-pickup-wrap" hidden>
+<label for="saved-pickup">Saved pickup address</label>
+<select id="saved-pickup"><option value="">Enter a location or use current location</option></select>
+</div>
 <button class="btn btn-outline" id="get-location">Get My Exact Location</button>
 <p class="muted" id="loc-status" role="status" aria-live="polite" style="margin-top:10px;">Location not yet obtained.</p>
-<label for="pickup">Or enter your pickup location</label>
+<label for="pickup">Pickup location</label>
 <input type="text" id="pickup" placeholder="Address or description" aria-describedby="pickup-err" />
 <div class="field-error" id="pickup-err" role="alert">Get your location or enter a pickup location.</div>
 </div>
 
 <div class="card">
 <h2><span class="icon">🏁</span> 2. Drop-off destination</h2>
-<p class="subtitle">Choose an exact spot in Google Maps, then paste its shared link or address here.</p>
+<p class="subtitle">Choose a saved address or enter a destination below.</p>
+<div id="saved-dropoff-wrap" hidden>
+<label for="saved-dropoff">Saved drop-off address</label>
+<select id="saved-dropoff"><option value="">Enter a destination</option></select>
+</div>
 <a class="btn btn-outline" id="choose-dropoff-map" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer">Choose on Google Maps</a>
 <label for="dropoff">Where do you want to be dropped off?</label>
 <input type="text" id="dropoff" placeholder="Address, place, or Google Maps link" aria-describedby="dropoff-map-help dropoff-err" />
@@ -867,7 +886,7 @@ Ride-Share prototype
 </details>
 <details>
 <summary>Privacy controls</summary>
-<p>Your profile and contacts are stored in this browser on this device. Previously saved ride requests and driver profiles may also remain here until deleted. Location is held in the page while preparing a message.</p>
+<p>Your profile, saved addresses, and contacts are stored in this browser on this device. Previously saved ride requests and driver profiles may also remain here until deleted. Location is held in the page while preparing a message.</p>
 <p>Calls and texts open your phone's apps. Your location is included in a text draft when you choose to share it; you must send the text yourself. Choosing a destination opens Google Maps, where searches are handled by Google. Deleting data here does not delete messages or data held by others. You can change location permission in your browser or device settings.</p>
 <button id="delete-rider-profile" type="button">Delete Rider Profile</button>
 <button id="delete-ride-history" type="button">Delete Saved Ride History</button>
@@ -889,14 +908,19 @@ eventsList: document.getElementById('events-list'),
 shareSupWrap: document.getElementById('share-sup-wrap'),
 rPhone: document.getElementById('r-phone'),
 rPhoneErr: document.getElementById('r-phone-err'),
+addresses: [1, 2, 3].map((number) => document.getElementById('address-' + number)),
 supRows: document.getElementById('sup-rows'),
 saveProfile: document.getElementById('save-profile'),
 getLocation: document.getElementById('get-location'),
 locStatus: document.getElementById('loc-status'),
 pickup: document.getElementById('pickup'),
 pickupErr: document.getElementById('pickup-err'),
+savedPickup: document.getElementById('saved-pickup'),
+savedPickupWrap: document.getElementById('saved-pickup-wrap'),
 dropoff: document.getElementById('dropoff'),
 dropoffErr: document.getElementById('dropoff-err'),
+savedDropoff: document.getElementById('saved-dropoff'),
+savedDropoffWrap: document.getElementById('saved-dropoff-wrap'),
 chooseDropoffMap: document.getElementById('choose-dropoff-map'),
 submitRequest: document.getElementById('submit-request'),
 shareRecipient: document.getElementById('share-recipient'),
@@ -1069,6 +1093,10 @@ refs.supRows.innerHTML = rows;
 function loadRiderProfileIntoForm() {
 const profile = load(LS_PROFILE, null);
 refs.rPhone.value = profile ? profile.phone || '' : '';
+const addresses = profile && Array.isArray(profile.addresses) ? profile.addresses : [];
+refs.addresses.forEach((input, index) => {
+input.value = typeof addresses[index] === 'string' ? addresses[index] : '';
+});
 buildSupervisorRows(profile ? profile.supervisors || [] : []);
 }
 
@@ -1091,8 +1119,14 @@ supervisors.push({ order: i, name: nameInput.value.trim(), phone: supPhone });
 }
 }
 
-const profile = { phone, supervisors };
+const addresses = refs.addresses.map((input) => input.value.trim());
+const profile = { phone, supervisors, addresses };
+try {
 save(LS_PROFILE, profile);
+} catch (e) {
+toast('Could not save profile', 'error');
+return;
+}
 updateNavDots();
 toast('Profile saved successfully!', 'success');
 }
@@ -1106,7 +1140,7 @@ refs.homeChecklist.innerHTML = `
         </span>
         <span class="check-text">
           <span class="t1">Save your rider profile</span>
-          <span class="t2">Store your phone &amp; contact list</span>
+          <span class="t2">Store your phone, addresses &amp; contacts</span>
         </span>
         <span class="check-arrow" aria-hidden="true">→</span>
       </button>
@@ -1119,6 +1153,9 @@ item.addEventListener('click', () => goTo(item.dataset.go));
 
 function renderRequestView() {
 const profile = load(LS_PROFILE, null);
+const addresses = profile && Array.isArray(profile.addresses) ? profile.addresses : [];
+renderSavedAddresses(refs.savedPickup, refs.savedPickupWrap, refs.pickup, addresses, 'Enter a location or use current location');
+renderSavedAddresses(refs.savedDropoff, refs.savedDropoffWrap, refs.dropoff, addresses, 'Enter a destination');
 const supervisors = withDefaultContact(profile ? profile.supervisors : []);
 const savedContacts = profile && Array.isArray(profile.supervisors) ? profile.supervisors : [];
 const selectedPhone = refs.shareRecipient.value;
@@ -1152,6 +1189,30 @@ button.addEventListener('click', () => shareLoc(button.dataset.sharePhone));
 });
 }
 
+function renderSavedAddresses(select, wrap, input, addresses, placeholder) {
+const selected = select.value;
+select.replaceChildren(new Option(placeholder, ''));
+addresses.slice(0, 3).forEach((address, index) => {
+if (typeof address !== 'string' || !address.trim()) return;
+select.add(new Option(`Address ${index + 1}: ${address.trim()}`, address.trim()));
+});
+wrap.hidden = select.options.length === 1;
+if (selected && input.value === selected) {
+select.value = selected;
+if (select.selectedIndex === -1) {
+select.value = '';
+input.value = '';
+input.dispatchEvent(new Event('input'));
+}
+}
+}
+
+function chooseSavedAddress(select, input) {
+input.value = select.value;
+input.dispatchEvent(new Event('input'));
+select.value = input.value;
+}
+
 function getLocation() {
 state.geoToken++;
 const token = state.geoToken;
@@ -1171,6 +1232,7 @@ navigator.geolocation.getCurrentPosition(
 if (token !== state.geoToken) return;
 state.pendingLocation = pos.coords;
 refs.pickup.value = '';
+refs.savedPickup.value = '';
 setInvalid(refs.pickup, refs.pickupErr, false);
 refs.locStatus.textContent = `Location ready: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}.`;
 refs.getLocation.disabled = false;
@@ -1265,6 +1327,7 @@ refs.shareRecipient.value = '';
 setInvalid(refs.sharePhone, refs.sharePhoneErr, false);
 });
 refs.pickup.addEventListener('input', () => {
+refs.savedPickup.value = '';
 state.geoToken++;
 state.pendingLocation = null;
 refs.getLocation.disabled = false;
@@ -1275,9 +1338,12 @@ refs.locStatus.textContent = refs.pickup.value.trim()
 setInvalid(refs.pickup, refs.pickupErr, false);
 });
 refs.dropoff.addEventListener('input', () => {
+refs.savedDropoff.value = '';
 updateDropoffMapLink();
 setInvalid(refs.dropoff, refs.dropoffErr, false);
 });
+refs.savedPickup.addEventListener('change', () => chooseSavedAddress(refs.savedPickup, refs.pickup));
+refs.savedDropoff.addEventListener('change', () => chooseSavedAddress(refs.savedDropoff, refs.dropoff));
 
 refs.settingsBtn.addEventListener('click', () => {
 refs.settingsModal.classList.add('active');
@@ -1300,6 +1366,9 @@ toast('Could not delete rider profile', 'error');
 return;
 }
 refs.rPhone.value = '';
+refs.addresses.forEach((input) => { input.value = ''; });
+renderSavedAddresses(refs.savedPickup, refs.savedPickupWrap, refs.pickup, [], 'Enter a location or use current location');
+renderSavedAddresses(refs.savedDropoff, refs.savedDropoffWrap, refs.dropoff, [], 'Enter a destination');
 refs.supRows.innerHTML = '';
 refs.shareSupWrap.innerHTML = '';
 refs.shareRecipient.replaceChildren(new Option('Enter a phone number', ''));
@@ -1338,6 +1407,11 @@ return;
 state.geoToken++;
 state.pendingLocation = null;
 refs.rPhone.value = '';
+refs.addresses.forEach((input) => { input.value = ''; });
+refs.savedPickup.replaceChildren(new Option('Enter a location or use current location', ''));
+refs.savedDropoff.replaceChildren(new Option('Enter a destination', ''));
+refs.savedPickupWrap.hidden = true;
+refs.savedDropoffWrap.hidden = true;
 refs.supRows.innerHTML = '';
 refs.shareSupWrap.innerHTML = '';
 refs.pickup.value = '';
