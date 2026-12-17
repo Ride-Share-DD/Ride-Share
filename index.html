@@ -575,6 +575,9 @@ background: var(--card);
 .settings-modal-content summary { cursor: pointer; font-weight: 600; color: var(--gold-light); }
 .settings-modal-content details p { font-size: 15px; line-height: 1.5; color: var(--text); }
 .settings-modal-content details a { color: var(--gold-light); }
+.settings-modal-content details h3 { margin: 14px 0 6px; font-size: 15px; color: var(--gold-light); }
+.settings-modal-content details ol { padding-left: 22px; margin: 8px 0 12px; color: var(--text); font-size: 14px; line-height: 1.5; }
+.settings-modal-content details li { margin-bottom: 6px; }
 
 .settings-modal-content h2 {
 margin: 0 0 20px;
@@ -879,6 +882,28 @@ Ride-Share prototype
 <div class="settings-modal-content">
 <button class="close-btn" id="close-settings" type="button" aria-label="Close settings">×</button>
 <h2>Settings</h2>
+<details>
+<summary>Add to Home Screen</summary>
+<h3>iPhone (Safari)</h3>
+<ol>
+<li>Open Safari and go to the website.</li>
+<li>Tap the Share button (the square with an arrow). On newer iOS versions, it may be under a “…” button.</li>
+<li>Scroll down and tap Add to Home Screen. If it is not listed, scroll to the bottom, tap Edit Actions, and add it.</li>
+<li>Leave Open as Web App on to open it like an app, or turn it off for a plain browser bookmark.</li>
+<li>Tap Add.</li>
+</ol>
+<p>Use Safari for this. Other iPhone browsers, such as Chrome, generally do not offer this option.</p>
+<h3>Android (Chrome)</h3>
+<ol>
+<li>Open Chrome and go to the website.</li>
+<li>Tap the three-dot More menu.</li>
+<li>Tap Install and create shortcut. Older Chrome versions show Add to Home screen instead.</li>
+<li>Choose Create shortcut for a regular site. If the site is a web app, you can choose Install.</li>
+<li>Rename it if you like, then tap Add.</li>
+<li>Tap Add Automatically, or touch and hold the icon to drag it where you want it.</li>
+</ol>
+<p>Shortcuts with the Chrome logo open in Chrome. In Samsung Internet, use the menu, then Add page to, then Home screen. In Firefox, touch and hold the address bar URL and choose Add Page Shortcut.</p>
+</details>
 <details>
 <summary>Emergency and fallback guidance</summary>
 <p>If you or someone else is in immediate danger or needs urgent medical help, call <a href="tel:911">911</a> in the United States, or your local emergency number.</p>
